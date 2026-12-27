@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Identity.Sessions.OpenIddict</RootNamespace>
+    <PackageId>Identity.Sessions.OpenIddict</PackageId>
+    <Description>OpenIddict server wiring for Identity.Sessions: token lifetimes from the session profile, an absolute cap and idle limit on refresh, a family revoke on refresh-token reuse, and refresh_expires_in on token responses.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenIddict.Server" Version="5.8.0" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Identity.Sessions\Identity.Sessions.csproj" />
+  </ItemGroup>
+
+</Project>
