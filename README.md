@@ -22,3 +22,16 @@ builder.Services.AddIdentitySessions(builder.Configuration);
 ```json
 { "Identity": { "Sessions": { "Profile": "Regulated" } } }
 ```
+
+## Identity.Sessions.OpenIddict
+
+```csharp
+services.AddScoped<ISessionAudit, MySessionAudit>();
+services.AddOpenIddict().AddServer(server => server.AddIdentitySessions(configuration));
+```
+
+- Lifetimes: access from the profile, refresh = idle limit (rolling), reuse leeway from the profile.
+- Refresh past the absolute cap or idle limit: `invalid_grant`.
+- A reused refresh token revokes the whole authorization, calls `ISessionAudit`, counts `identity_sessions_refresh_token_reuse_total` (meter `Identity.Sessions`).
+- Token responses with a refresh token carry `refresh_expires_in`.
+- `SessionClaimDestinations.Applies(type)`: send amr and auth_time to `SessionClaimDestinations.AccessAndIdentity`.
