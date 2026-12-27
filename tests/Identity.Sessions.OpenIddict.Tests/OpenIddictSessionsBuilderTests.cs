@@ -52,15 +52,53 @@ public sealed class OpenIddictSessionsBuilderTests
     Assert.Contains(typeof(AttachRefreshExpiresIn), handlerTypes);
   }
 
+  [Fact]
+  public void AddIdentitySessions_WithCapAndAuthorizationStorageDisabled_FailsStartupValidation()
+  {
+    var configuration = Configuration("Regulated");
+
+    var failures = ValidationFailures(configuration, server => server.DisableAuthorizationStorage());
+
+    Assert.Contains(OpenIddictSessionsBuilderExtensions.AuthorizationStorageRequiredMessage, failures, StringComparer.Ordinal);
+  }
+
+  [Fact]
+  public void AddIdentitySessions_WithoutCapAndAuthorizationStorageDisabled_PassesStartupValidation()
+  {
+    var configuration = Configuration("Consumer");
+
+    var failures = ValidationFailures(configuration, server => server.DisableAuthorizationStorage());
+
+    Assert.Empty(failures);
+  }
+
   private static IConfiguration Configuration(string profile) =>
     new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal) { ["Identity:Sessions:Profile"] = profile }).Build();
 
-  private static OpenIddictServerOptions ConfiguredServerOptions(IConfiguration configuration)
+  private static OpenIddictServerOptions ConfiguredServerOptions(IConfiguration configuration) =>
+    Configure(SessionServices(configuration, _ => { }), new OpenIddictServerOptions());
+
+  private static List<string> ValidationFailures(IConfiguration configuration, Action<OpenIddictServerBuilder> extra)
+  {
+    var provider = SessionServices(configuration, extra);
+    var options = Configure(provider, new OpenIddictServerOptions());
+    return provider.GetServices<IValidateOptions<OpenIddictServerOptions>>()
+      .Select(validator => validator.Validate(Options.DefaultName, options))
+      .Where(result => result.Failed)
+      .SelectMany(result => result.Failures ?? [])
+      .ToList();
+  }
+
+  private static ServiceProvider SessionServices(IConfiguration configuration, Action<OpenIddictServerBuilder> extra)
   {
     var services = new ServiceCollection();
-    services.AddOpenIddict().AddServer(server => server.AddIdentitySessions(configuration));
-    var options = new OpenIddictServerOptions();
-    foreach (var configure in services.BuildServiceProvider().GetServices<IConfigureOptions<OpenIddictServerOptions>>())
+    services.AddOpenIddict().AddServer(server => extra(server.AddIdentitySessions(configuration)));
+    return services.BuildServiceProvider();
+  }
+
+  private static OpenIddictServerOptions Configure(ServiceProvider provider, OpenIddictServerOptions options)
+  {
+    foreach (var configure in provider.GetServices<IConfigureOptions<OpenIddictServerOptions>>())
     {
       configure.Configure(options);
     }

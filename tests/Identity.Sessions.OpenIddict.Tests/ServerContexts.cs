@@ -23,12 +23,14 @@ internal static class ServerContexts
     EndpointType = OpenIddictServerEndpointType.Token,
   };
 
-  public static ClaimsPrincipal RefreshTokenPrincipal(DateTimeOffset issuedAt)
+  public static ClaimsPrincipal RefreshTokenPrincipal(DateTimeOffset issuedAt) => RefreshTokenPrincipal(issuedAt, AuthorizationId);
+
+  public static ClaimsPrincipal RefreshTokenPrincipal(DateTimeOffset? issuedAt, string? authorizationId)
   {
     var identity = new ClaimsIdentity("test");
     identity.AddClaim(new Claim(OpenIddictConstants.Claims.Subject, Subject));
     return new ClaimsPrincipal(identity)
-      .SetAuthorizationId(AuthorizationId)
+      .SetAuthorizationId(authorizationId)
       .SetTokenId(TokenId)
       .SetTokenType(OpenIddictConstants.TokenTypeHints.RefreshToken)
       .SetCreationDate(issuedAt);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- `RejectExpiredRefreshGrant` fails closed: a refresh grant with a missing token date, or (when a cap is set) a missing authorization id, entry or creation date, gets `invalid_grant` "The session can no longer be verified."
+- Without an `AbsoluteCap` the idle limit is enforced with no authorization lookup.
+- Startup validation fails when an `AbsoluteCap` is set and OpenIddict authorization storage is disabled.
+
 ## 0.2.0
 
 - New package `Identity.Sessions.OpenIddict`: `AddIdentitySessions` on `OpenIddictServerBuilder` sets access, refresh (idle) and reuse-leeway lifetimes from the profile.
