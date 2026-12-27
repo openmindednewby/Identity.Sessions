@@ -15,15 +15,22 @@ public sealed class RefreshGrantPolicy
     _timeProvider = timeProvider;
   }
 
-  /// <summary>Returns AbsoluteExpired past the cap, IdleExpired past the idle limit, otherwise Allowed.</summary>
-  public RefreshGrantOutcome Evaluate(DateTimeOffset authorizationCreatedAt, DateTimeOffset lastRefreshAt)
+  public bool RequiresSessionStart => _limits.AbsoluteCap is not null;
+
+  /// <summary>Returns Unverifiable when a needed date is missing, then AbsoluteExpired, IdleExpired or Allowed.</summary>
+  public RefreshGrantOutcome Evaluate(DateTimeOffset? authorizationCreatedAt, DateTimeOffset? lastRefreshAt)
   {
+    if (lastRefreshAt is not { } lastRefresh || (RequiresSessionStart && authorizationCreatedAt is null))
+    {
+      return RefreshGrantOutcome.Unverifiable;
+    }
+
     var now = _timeProvider.GetUtcNow();
-    if (_limits.AbsoluteCap is { } cap && now - authorizationCreatedAt >= cap)
+    if (_limits.AbsoluteCap is { } cap && authorizationCreatedAt is { } createdAt && now - createdAt >= cap)
     {
       return RefreshGrantOutcome.AbsoluteExpired;
     }
 
-    return now - lastRefreshAt >= _limits.IdleLimit ? RefreshGrantOutcome.IdleExpired : RefreshGrantOutcome.Allowed;
+    return now - lastRefresh >= _limits.IdleLimit ? RefreshGrantOutcome.IdleExpired : RefreshGrantOutcome.Allowed;
   }
 }

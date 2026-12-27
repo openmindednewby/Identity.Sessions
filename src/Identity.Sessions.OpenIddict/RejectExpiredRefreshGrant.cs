@@ -6,6 +6,8 @@ namespace Identity.Sessions.OpenIddict;
 
 public sealed class RejectExpiredRefreshGrant : IOpenIddictServerHandler<ValidateTokenRequestContext>
 {
+  public const string UnverifiableDescription = "The session can no longer be verified.";
+
   private readonly IOpenIddictAuthorizationManager _authorizations;
   private readonly RefreshGrantPolicy _policy;
 
@@ -25,22 +27,19 @@ public sealed class RejectExpiredRefreshGrant : IOpenIddictServerHandler<Validat
   public async ValueTask HandleAsync(ValidateTokenRequestContext context)
   {
     ArgumentNullException.ThrowIfNull(context);
-    if (!context.Request.IsRefreshTokenGrantType() || context.Principal is not { } principal)
+    if (!context.Request.IsRefreshTokenGrantType())
     {
       return;
     }
 
-    var lastRefreshAt = principal.GetCreationDate();
-    var authorizationCreatedAt = await AuthorizationCreatedAtAsync(principal.GetAuthorizationId(), context.CancellationToken);
-    if (lastRefreshAt is null || authorizationCreatedAt is null)
-    {
-      return;
-    }
-
-    var outcome = _policy.Evaluate(authorizationCreatedAt.Value, lastRefreshAt.Value);
+    var principal = context.Principal;
+    var authorizationCreatedAt = principal is not null && _policy.RequiresSessionStart
+      ? await AuthorizationCreatedAtAsync(principal.GetAuthorizationId(), context.CancellationToken)
+      : null;
+    var outcome = _policy.Evaluate(authorizationCreatedAt, principal?.GetCreationDate());
     if (outcome != RefreshGrantOutcome.Allowed)
     {
-      context.Reject(error: OpenIddictConstants.Errors.InvalidGrant, description: $"The session has ended ({outcome}).");
+      context.Reject(error: OpenIddictConstants.Errors.InvalidGrant, description: DescriptionFor(outcome));
     }
   }
 
@@ -54,4 +53,7 @@ public sealed class RejectExpiredRefreshGrant : IOpenIddictServerHandler<Validat
     var authorization = await _authorizations.FindByIdAsync(authorizationId, cancellationToken);
     return authorization is null ? null : await _authorizations.GetCreationDateAsync(authorization, cancellationToken);
   }
+
+  private static string DescriptionFor(RefreshGrantOutcome outcome) =>
+    outcome == RefreshGrantOutcome.Unverifiable ? UnverifiableDescription : $"The session has ended ({outcome}).";
 }

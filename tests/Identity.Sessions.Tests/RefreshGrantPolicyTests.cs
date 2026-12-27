@@ -60,6 +60,36 @@ public sealed class RefreshGrantPolicyTests
     Assert.Equal(RefreshGrantOutcome.Allowed, outcome);
   }
 
+  [Fact]
+  public void Evaluate_WithCapAndNoSessionStart_ReturnsUnverifiable()
+  {
+    var policy = PolicyAt(SessionProfile.Regulated, SignedInAt.AddMinutes(1));
+
+    var outcome = policy.Evaluate(authorizationCreatedAt: null, SignedInAt);
+
+    Assert.Equal(RefreshGrantOutcome.Unverifiable, outcome);
+  }
+
+  [Fact]
+  public void Evaluate_WithoutLastRefresh_ReturnsUnverifiable()
+  {
+    var policy = PolicyAt(SessionProfile.Consumer, SignedInAt.AddMinutes(1));
+
+    var outcome = policy.Evaluate(SignedInAt, lastRefreshAt: null);
+
+    Assert.Equal(RefreshGrantOutcome.Unverifiable, outcome);
+  }
+
+  [Fact]
+  public void Evaluate_WithoutCapOrSessionStartPastIdle_ReturnsIdleExpired()
+  {
+    var policy = PolicyAt(SessionProfile.Consumer, SignedInAt.AddDays(91));
+
+    var outcome = policy.Evaluate(authorizationCreatedAt: null, SignedInAt);
+
+    Assert.Equal(RefreshGrantOutcome.IdleExpired, outcome);
+  }
+
   private static RefreshGrantPolicy PolicyAt(SessionProfile profile, DateTimeOffset now)
   {
     var options = Options.Create(new SessionLifetimeOptions { Profile = profile });

@@ -6,4 +6,5 @@ public enum RefreshGrantOutcome
   Allowed = 1,
   IdleExpired = 2,
   AbsoluteExpired = 3,
+  Unverifiable = 4,
 }
