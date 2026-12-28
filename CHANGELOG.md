@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- First public release (repository and package made public, D-SESSIONS-PUBLIC). No API change from 0.2.1.
+
 ## 0.2.1
 
 - `RejectExpiredRefreshGrant` fails closed: a refresh grant with a missing token date, or (when a cap is set) a missing authorization id, entry or creation date, gets `invalid_grant` "The session can no longer be verified."
